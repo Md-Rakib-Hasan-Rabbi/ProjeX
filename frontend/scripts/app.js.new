@@ -1,0 +1,80 @@
+// Design preview functionality
+document.addEventListener('DOMContentLoaded', () => {
+    // Tab switching functionality
+    const tabButtons = document.querySelectorAll('.tab-btn');
+    const views = {
+        'tab-table': 'table-view',
+        'tab-kanban': 'kanban-view',
+        'tab-calendar': 'calendar-view',
+        'tab-design': 'design-view'
+    };
+
+    tabButtons.forEach(button => {
+        button.addEventListener('click', () => {
+            // Remove active class from all buttons and add to clicked button
+            tabButtons.forEach(btn => {
+                btn.classList.remove('active', 'bg-white', 'text-blue-600');
+            });
+            button.classList.add('active', 'bg-white', 'text-blue-600');
+
+            // Hide all views
+            Object.values(views).forEach(viewId => {
+                document.getElementById(viewId)?.classList.add('hidden');
+            });
+
+            // Show selected view
+            const viewId = views[button.id];
+            const viewElement = document.getElementById(viewId);
+            if (viewElement) {
+                viewElement.classList.remove('hidden');
+                if (button.id === 'tab-design') {
+                    loadFigmaDesign();
+                }
+            }
+        });
+    });
+
+    // Function to load and display Figma design
+    async function loadFigmaDesign() {
+        const projectId = localStorage.getItem('selectedProjectId');
+        const authToken = localStorage.getItem('authToken');
+        const figmaEmbed = document.getElementById('figma-embed');
+        const noDesignMessage = document.getElementById('no-design-message');
+
+        if (!projectId) {
+            noDesignMessage.style.display = 'flex';
+            return;
+        }
+
+        try {
+            const response = await fetch(`http://127.0.0.1:8000/api/projects/${projectId}/`, {
+                headers: {
+                    'Authorization': `Token ${authToken}`
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error('Failed to load project details');
+            }
+
+            const project = await response.json();
+            
+            if (project.figma_link) {
+                noDesignMessage.style.display = 'none';
+                const embedUrl = `https://www.figma.com/embed?embed_host=share&url=${encodeURIComponent(project.figma_link)}`;
+                figmaEmbed.innerHTML = `
+                    <iframe 
+                        class="w-full h-full"
+                        src="${embedUrl}"
+                        allowfullscreen
+                    ></iframe>
+                `;
+            } else {
+                noDesignMessage.style.display = 'flex';
+            }
+        } catch (error) {
+            console.error('Error loading design:', error);
+            noDesignMessage.style.display = 'flex';
+        }
+    }
+});
